@@ -1,0 +1,88 @@
+// Trump Tower: a marble lobby, a lift that really rides, and a penthouse whose window looks out over the living city
+const GLYPH = { T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'], R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'], U: ['10001', '10001', '10001', '10001', '10001', '10001', '01110'], M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'], P: ['11110', '10001', '10001', '11110', '10000', '10000', '10000'] };
+// Solid letters made of blocks. s is the size of one block
+function blockText(B, text, x, y, z, s, col, glow = .25) { const n = text.length, x0 = x - (n * 6 - 1) * s / 2; [...text].forEach((c, k) => { const g = GLYPH[c]; g.forEach((row, j) => { for (let i = 0; i < 5; i++) { if (row[i] !== '1') continue; let e = i; while (e < 4 && row[e + 1] === '1') e++; const w = (e - i + 1) * s; B.box(x0 + (k * 6 + i) * s + w / 2, y + (6 - j) * s, z, w, s * 1.02, s * 1.3, col, { glow }); i = e; } }); }); }
+ROOFS.trump = (B, o, t) => {
+  B.prism(t.x, t.y, t.z, t.w + 5.4, t.d + 7, .8, .4, '#ffd34d'); B.prism(t.x, t.y + .8, t.z, t.w + 4.6, t.d + 6.2, 4.6, .3, '#4a3520');
+  for (let k = 0; k < 4; k++) { B.push(t.x, t.z, k * Math.PI / 2); const d = (k % 2 ? t.w + 4.6 : t.d + 6.2) / 2; blockText(B, 'TRUMP', 0, t.y + 1.35, d + .2, .49, '#ffe08a', .8); B.pop(); }
+  hip(B, t.x, t.y + 5.4, t.z, t.w + 5.2, t.d + 6.8, 4.6, '#ffd34d', .3); B.cyl(t.x, t.y + 9.3, t.z, .26, .05, 9, '#ffe9a8'); B.ball(t.x, t.y + 18.4, t.z, .35, .35, .35, '#fff3c0', { glow: 1, d: 1 });
+};
+LOOKS.trump = { w: 21.5, d: 18, fl: 33, form: 'step', win: 'curtain', roof: 'trump', entry: 'lobby', tint: ['#cf9630', '#fff0b8'], frame: '#ffd34d', rad: .4, extra(B) { B.push(0, FRONT); blockText(B, 'TRUMP', 0, 6.7, .5, .34, '#ffe9a8', .6); for (const s of [-1, 1]) { B.cyl(s * 9.6, 0, 1.3, .1, .1, 6.4, '#ffd34d', { seg: 8 }); B.rbox(s * 9.6 - .85, 4.9, 1.3, 1.6, 1.1, .05, .02, s > 0 ? '#b3282d' : '#27356b', { n: 1, sway: .05 }); solid(B, s * 9.6, 1.3, .3, .3, 6); } B.slab(0, .05, 2.3, 3, 4, '#a8232c'); B.pop(); } };
+
+const LIFT = { x: 7, dz: -45, W: 2.7, D: 3.3 }, TOP = { W: 20, D: 15 }; // the penthouse sits 45 m behind the lobby in the same room
+const Tower = {
+  t: -1, up: false, cabs: [], man: null,
+  at(z) { return z < -20; },
+
+  // ---------- Lobby and penthouse ----------
+  build(room, S, B, slot, point) {
+    const z0 = -room.D / 2, gold = '#ffcf4a', marble = '#f2c9b8', hi = new THREE.Group(), T = new Builder(), F = new Builder(); room.hi = hi; hi.visible = false; room.group.add(hi);
+    // lobby: pink marble, brass, falling water
+    for (const s of [-1, 1]) for (const z of [-3, 2.5]) { B.cyl(s * 9, 0, z, .42, .42, 4.2, marble, { seg: 20 }); B.cyl(s * 9, 0, z, .55, .6, .35, gold, { seg: 20 }); B.cyl(s * 9, 3.9, z, .6, .48, .35, gold, { seg: 20 }); solid(B, s * 9, z, .9, .9, 4); }
+    B.slab(0, .014, 3.2, 3, 11, '#a8232c'); for (const s of [-1, 1]) B.slab(s * 1.42, .016, 3.2, .12, 11, gold);
+    B.rbox(-7, 0, z0 + .5, 4.6, .5, 1.6, .1, '#c99a86'); B.box(-7, .44, z0 + .55, 4.2, .1, 1.3, '#5fd0ee', { glow: .4 }); S.push(-7, z0); S.panel(0, .4, .1, 4.2, 3.4, '#c98f7c'); for (let i = 0; i < 9; i++) S.panel(-1.8 + i * .45, .5, .16, .3, 3.1 - (i % 3) * .15, '#aee9fa', { top: '#ffffff', glow: .5 }); S.pop(); solid(B, -7, z0 + .5, 4.6, 1.6, 1);
+    for (const s of [-1, 1]) { sofa(B, s * 6, 4.6, s * -Math.PI / 2, '#8f2f35'); B.rbox(s * 4.3, 0, 4.6, .9, .42, 1.3, .06, '#5a3d1c'); B.rbox(s * 4.3, .42, 4.6, 1, .06, 1.4, .02, gold, { n: 1 }); solid(B, s * 4.3, 4.6, .9, 1.3, .5); }
+    slot(-3, 2, -1.2); slot(3, 1.6, 1.4); slot(5.2, 2.6, 2.6); slot(-4.2, 2.8, .6);
+    // penthouse
+    const zb = z0 + LIFT.dz, c = zb + TOP.D / 2, zw = zb + TOP.D, X = room.x; T.push(X, c); F.push(X, c); T.t.y = F.t.y = 0; const W = TOP.W, D = TOP.D, wall = '#f7ecd2';
+    T.slab(0, 0, 0, W, D, '#e9dcc6'); for (let x = -W / 2 + 2; x < W / 2; x += 2) T.slab(x, .007, 0, .04, D, '#d9c6a2'); for (let z = -D / 2 + 2; z < D / 2; z += 2) T.slab(0, .006, z, W, .04, '#d9c6a2');
+    for (const [x, z, r, L] of [[0, -D / 2, 0, W], [W / 2, 0, -Math.PI / 2, D], [-W / 2, 0, Math.PI / 2, D]]) { T.push(x, z, r); T.panel(0, 0, 0, L, 4.2, wall, { top: '#fff8e6' }); T.panel(0, 0, .03, L, 1.1, '#6b4526'); T.panel(0, 1.1, .05, L, .1, gold); T.panel(0, 3.9, .05, L, .3, gold, { glow: .2 }); for (let q = -L / 2 + 2.5; q < L / 2; q += 5) T.panel(q, 0, .06, .5, 4.2, gold, { top: '#ffe9a8' }); T.pop(); }
+    // the front is one wide window. The glass itself is cut out by Door.draw
+    T.push(0, D / 2, Math.PI); for (const s of [-1, 1]) T.panel(s * (W / 2 - .5), 0, .02, 1, 4.2, wall); T.panel(0, 0, .02, W, .25, gold); T.panel(0, 3.95, .02, W, .25, gold); T.pop(); for (let i = 0; i <= 6; i++) F.box((i - 3) * (W - 2) / 6, .2, D / 2 - .14, .12, 3.8, .12, gold); F.box(0, 1.1, D / 2 - .14, W - 2, .07, .09, gold);
+    F.slab(0, .014, 1.2, 11, 7, '#a8232c'); F.slab(0, .018, 1.2, 10.3, 6.3, '#c23a40');
+    F.push(0, -.6); F.rbox(0, 0, 0, 3.8, .95, 1.5, .1, '#6b4526'); F.rbox(0, .95, 0, 4.1, .1, 1.75, .04, '#8a5a30', { n: 1 }); F.rbox(0, .2, .78, 3.2, .6, .05, .02, gold, { n: 1 }); F.rbox(-1.4, 1.05, .2, .5, .14, .35, .05, '#b3282d'); F.rbox(1.35, 1.05, -.1, .8, .03, .55, .01, '#ffffff', { n: 1 }); F.cyl(.6, 1.05, .25, .12, .14, .3, gold); F.ball(-.5, 1.3, .2, .24, .24, .24, '#4aa3e0', { d: 2 }); F.cyl(-.5, 1.05, .2, .16, .06, .08, gold); solid(F, 0, 0, 4.1, 1.75, 1.1); F.pop();
+    F.rbox(0, .4, -2.6, 1, .18, .95, .08, '#7a2a2e'); F.rbox(0, .55, -3.02, 1.05, 1.35, .2, .1, '#8f2f35'); F.cyl(0, 0, -2.6, .4, .08, .42, gold); solid(F, 0, -2.75, 1, .8, 1.2);
+    T.push(0, -D / 2); T.panel(0, 1.5, .08, 3.4, 2.1, gold, { glow: .2 }); T.panel(0, 1.62, .1, 3.1, 1.85, '#7fc4ef', { top: '#ffd9a8' }); T.pop(); F.push(0, -D / 2 + .12); F.box(0, 1.65, .03, 3.1, .35, .03, '#6cc24a'); for (const [x, q, k] of [[-1.1, .6, '#58b8e8'], [-.6, .8, '#ff8a5c'], [.62, .7, '#b79be8'], [1.1, .5, '#8fd06c']]) F.box(x, 1.95, .04, .34, q, .04, k); F.box(0, 1.95, .05, .4, 1.25, .05, gold, { glow: .4 }); F.pop(); // a painting of the tower itself
+    for (const s of [-1, 1]) sofa(F, s * 6.4, 3.4, s * -Math.PI / 2, '#f3e3bd'); for (const s of [-1, 1]) { F.cyl(s * 3.4, 0, -D / 2 + .9, .3, .36, .9, '#ffffff', { seg: 16 }); F.ball(s * 3.4, 1.2, -D / 2 + .9, .3, .36, .3, gold, { d: 3, glow: .2 }); solid(F, s * 3.4, -D / 2 + .9, .7, .7, 1.4); }
+    F.prism(-6.8, .01, -2.3, 3.2, 6.6, .07, 1.2, '#4fae54'); F.cyl(-6.8, .08, -4.6, .17, .17, .02, '#20222f', { seg: 16 }); F.cyl(-6.8, .08, -4.6, .02, .02, 1.5, '#ffffff', { seg: 6 }); F.rbox(-6.52, 1.25, -4.6, .5, .32, .03, .01, '#e5453a', { n: 1 }); F.ball(-6.8, .14, .1, .06, .06, .06, '#ffffff', { d: 1 }); F.cyl(-8.6, 0, .6, .3, .26, 1, '#8f2f35', { seg: 12 }); for (let i = 0; i < 4; i++) F.cyl(-8.6 + Math.cos(i * 1.6) * .14, .9, .6 + Math.sin(i * 1.6) * .14, .025, .025, .5, '#dfe6f7', { seg: 5 }); solid(F, -8.6, .6, .6, .6, 1.3);
+    for (const q of [-4.5, 4.5]) { F.cyl(q, 3.6, 1, .02, .02, .7, gold, { seg: 5 }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; F.ball(q + Math.cos(a) * .6, 3.45, 1 + Math.sin(a) * .6, .11, .15, .11, '#fff1c4', { glow: 1.4, d: 1 }); } F.add(new THREE.TorusGeometry(.6, .05, 6, 22), gold, { x: q, y: 3.35, z: 1, rx: Math.PI / 2 }); }
+    plantPot(F, -W / 2 + .8, D / 2 - 1, 1.3); plantPot(F, W / 2 - .8, D / 2 - 1, 1.3); for (const [x, z, a, b] of [[0, -D / 2 - .5, W + 2, 1], [0, D / 2 + .4, W + 2, 1], [-W / 2 - .5, 0, 1, D + 2], [W / 2 + .5, 0, 1, D + 2]]) solid(F, x, z, a, b, 6);
+    hi.add(T.mesh(MAT.world, false), F.mesh());
+    // what the window looks out of. A little below the roof, so the streets fill the glass rather than the hills
+    const p = room.p, back = 2.9; room.view = { win: 1, x: p.door.x - Math.sin(p.face) * back, z: p.door.z - Math.cos(p.face) * back, r: p.face, y: 64, w: W - 2, h: 3.75, y0: .22, rz: zw - .02 };
+    this.cabs = [this.cab(room, z0, null), this.cab(room, zb, hi)]; point(LIFT.x, z0 + 1.9, 'Ride up to the penthouse', 'lift'); point(LIFT.x, zb + 1.9, 'Ride down to the lobby', 'lift');
+    const ch = makeChar({ skin: '#f2b583', hair: 8, hairC: '#f4c95a', shirt: '#27356b', pants: '#222e5c', kind: 'suit', shoes: '#2a2026', tie: 1 }), n = this.man = { ch, z0: c, X, x: X, z: c - 1.9, yaw: 0, safe: true, sp: 0, said: 0 }; ch.mesh.scale.setScalar(1.08); hi.add(ch.mesh);
+    // his day: [x, z, seconds to stay, which way he faces, pose], walked in a loop
+    this.path = [[0, -1.9, 11, 0, 'work'], [3.1, -1.9, 0], [3.1, 1, 0], [2.4, 6.1, 12, 0, 'look'], [-3.4, 5.6, 0], [-5.6, 1, 0], [-6.25, .1, 11, Math.PI, 'putt'], [-5.4, 1.4, 0], [-3, 1.8, 7, .4, 'wave'], [-3.1, -1.9, 0]]; let T0 = 0; this.leg = this.path.map((a, i) => { const b = this.path[(i + 1) % this.path.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.35, r = { t: T0, a, b, L }; T0 += a[2] + L; return r; }); this.loop = T0;
+  },
+  cab(room, z, g) {
+    const B = new Builder(), { x, W, D } = LIFT, gold = '#ffcf4a', f = z + D; B.push(room.x, 0); B.t.y = 0; B.slab(x, .03, z + D / 2, W, D, '#5a3d1c'); B.push(x, z); B.panel(0, 0, .12, W, 3, '#d9a94a', { top: '#ffe39a', glow: .45 }); B.panel(0, 1, .14, W, .08, '#fff3d0'); B.pop();
+    for (const s of [-1, 1]) { B.box(x + s * (W / 2 + .1), 0, z + D / 2, .2, 3.1, D, '#c4933a', { glow: .45 }); B.box(x + s * (W / 2 - .03), 1, z + D / 2, .05, .07, D - .3, '#fff3d0'); B.box(x + s * (W / 2 - .2), 0, f - .1, .6, 3.1, .22, gold); solid(B, x + s * (W / 2 + .1), z + D / 2, .2, D, 3.1); solid(B, x + s * (W / 2 - .2), f - .1, .6, .22, 3.1); }
+    B.box(x, 2.45, f - .1, W + .4, .65, .22, gold, { glow: .3 }); B.box(x, 3, z + D / 2, W + .4, .1, D, '#fff3d0', { glow: .5 }); const m = B.mesh(), h_ = g || room.group; h_.add(m); const E = solid(B, x, f - .1, 1.7, .2, 3), cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const c = { x: room.x + x, z, f, a: 0, E, cv, tx, n: null, L: [] };
+    for (const s of [-1, 1]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(.95, .44), new THREE.MeshBasicMaterial({ map: tx })); q.position.set(room.x + x, 2.78, f - .1 + s * .13); q.rotation.y = s > 0 ? 0 : Math.PI; h_.add(q); const K = new Builder(); K.rbox(0, .03, 0, .87, 2.44, .07, .02, '#e0b34c', { n: 1 }); K.box(-s * .36, .9, 0, .04, .8, .12, '#fff3d0'); K.box(0, 1.5, 0, .5, .06, .1, '#fff3d0'); const d = K.mesh(); d.position.set(room.x + x + s * .43, 0, f - .1); d.s = s; h_.add(d); c.L.push(d); } return c;
+  },
+  sign(c, t) { if (c.n === t) return; c.n = t; const g = c.cv.getContext('2d'); g.fillStyle = '#2a1c10'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#ffb84a'; g.font = '800 46px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 64, 35); c.tx.needsUpdate = true; },
+
+  // ---------- The lift ----------
+  ride() { const me = Player, z = this.at(me.z); if (this.t >= 0) return; this.t = 0; this.up = !z; this.moved = false; this.bell = false; Snd.click(); },
+  tick(dt) {
+    const me = Player, r = me.room?.p.kind === 'trump' ? me.room : null; if (!r) { this.t = -1; const q = ROOMS.trump; if (q && q.hi.visible) q.hi.visible = false; if (!q) return; for (const c of this.cabs) this.doors(c, 0, dt); return; } const hi = this.at(me.z); r.hi.visible = hi;
+    if (this.t >= 0) {
+      const c = this.cabs[this.up === this.moved ? 1 : 0], k = 1 - Math.exp(-dt * 9), fl = 33; this.t += dt; me.cy += angDiff(me.cy, 0) * k; me.cp += (.1 - me.cp) * k; me.yaw += angDiff(me.yaw, 0) * k; me.dir = me.yaw; me.x += (c.x - me.x) * k; me.z += (c.f - .95 - me.z) * k; const q = clamp((this.t - 1.5) / 3.4, 0, 1), s = q * q * (3 - 2 * q), n = Math.round(lerp(1, fl, this.up ? s : 1 - s));
+      for (const o of this.cabs) this.sign(o, n === 1 ? 'L' : n === fl ? 'PH' : String(n)); if (this.t > 1.5 && !this.hum) { this.hum = 1; Snd.hiss('lowpass', 300, 3.2, .16); } if (this.t > 1.5 && this.t < 4.9) me.shake = Math.max(me.shake || 0, .012); if (this.t > 3 && !this.moved) { this.moved = true; const d = this.up ? LIFT.dz : -LIFT.dz; me.z += d; camT.z += d; r.hi.visible = this.up; Door.tick(0); } if (this.t > 4.9 && !this.bell) { this.bell = true; Snd.tone(1047, .6, 'sine', .1); Snd.tone(1319, .8, 'sine', .08, .16); } if (this.t > 5.3) { this.t = -1; this.hum = 0; if (this.up) this.hello = .9; }
+    }
+    const M = Net.on && Net.mate?.room === 'trump' ? Net.mate : null; for (const c of this.cabs) { const shut = this.t >= 0 && this.t > .35 && this.t < 5.1; this.doors(c, !shut && Math.abs(me.z - c.z) < 7 && Math.abs(me.x - c.x) < 3 || !shut && M && M.z > c.f - .8 && M.z < c.f + 3 && Math.abs(M.x - LIFT.x) < 3 ? 1 : 0, dt); if (this.t < 0) this.sign(c, c === this.cabs[1] ? 'PH' : 'L'); } if (this.hello > 0 && (this.hello -= dt) <= 0) pow('WELCOME!', this.man.x, 2.5, this.man.z, 'gold'); if (hi) this.live(dt, me);
+  },
+  doors(c, v, dt) { if (c.a === v) return; const o = c.a; c.a = clamp(c.a + Math.sign(v - c.a) * dt * 1.7, Math.min(c.a, v), Math.max(c.a, v)); if (!o || o === 1) Snd.hiss('lowpass', 900, .4, .07); const e = smooth(0, 1, c.a); for (const m of c.L) m.position.x = c.x + m.s * (.43 + e * .84); c.E.off = c.a > .55; },
+
+  // ---------- The man on the top floor. Always friendly, never a target ----------
+  live(dt, me) {
+    const n = this.man, u = FXU.uTime.value % this.loop, g = this.leg.findLast(q => u >= q.t) || this.leg[0], q = clamp((u - g.t - g.a[2]) / g.L, 0, 1), tx = n.X + lerp(g.a[0], g.b[0], q), tz = n.z0 + lerp(g.a[1], g.b[1], q), dx = tx - n.x, dz = tz - n.z, d = Math.hypot(dx, dz); let pose = '', sp = 0, face = null;
+    if (d > 9) { n.x = tx; n.z = tz; } if (n.talking) { face = Math.atan2(me.x - n.x, me.z - n.z); pose = 'talk'; } else if (d > .12) { sp = Math.min(2.6, d / Math.max(dt, .001), 1.35 + d); n.x += dx / d * sp * dt; n.z += dz / d * sp * dt; face = Math.atan2(dx, dz); } else if (!q) { face = g.a[3]; pose = g.a[4] === 'wave' ? 'wave' : g.a[4] === 'work' ? 'work' : g.a[4] === 'putt' ? (u - g.t) % 3.6 > 2.9 ? 'push' : 'work' : ''; if (g.a[4] === 'wave') face = Math.atan2(me.x - n.x, me.z - n.z); }
+    if (face != null) n.yaw += angDiff(n.yaw, face) * Math.min(1, dt * 7); const pd = dist2(n.x, n.z, me.x, me.z); if (pd < .75 && pd > .01) { me.x = n.x + (me.x - n.x) / pd * .75; me.z = n.z + (me.z - n.z) / pd * .75; } animate(n.ch, dt, sp, pose); n.ch.mesh.position.set(n.x, 0, n.z); n.ch.mesh.rotation.y = n.yaw;
+  },
+  targets(add) { const me = Player, n = this.man; if (me.room?.p.kind === 'trump' && this.at(me.z) && n) add(dist2(n.x, n.z, me.x, me.z), 3.1, 'Talk to Donald Trump', () => this.talk(), -.4); },
+  talk(line) {
+    const n = this.man, M = S_.tower ||= { met: 0, photo: -1, putt: -1, tip: -1 }, D = day(), again = t => { UI.onClose = null; this.talk(t); }; n.talking = 1; Player.face = Math.atan2(n.x - Player.x, n.z - Player.z); UI.onClose = () => { n.talking = 0; }; Snd.talk();
+    const hi = line || (M.met ? pick([`${S_.name}! Back again. Great choice.`, 'You took the lift, right? Fantastic lift. Very smooth.', 'Come in, come in. Have a look out of that window.']) : `Welcome to the top floor, ${S_.name}! Tallest tower in Maple Bay, and the best view. Everybody says so.`); if (!M.met) { M.met = 1; S_.met++; }
+    const w = dialog('Donald Trump', hi, [
+      ['What a view!', () => again(pick(['That is the whole city down there. The cars, the river, the bridge. And it is all moving. I could watch it all day.', 'You can see the bridge from here. Big bridge. But not as tall as the tower.', 'On a clear day you can see all the way to the beach. On a foggy day you can see the fog. Also beautiful.'])), 'b'],
+      ['Tell me about the tower', () => again(pick(['Thirty-three floors. I wanted the windows gold, they said blue, and look at it. Gold.', 'We put a waterfall in the lobby. Indoors! People come in just to stand next to it.', 'The letters on the roof are so big the pigeons use them as a hotel.']))],
+      ['Any advice for a newcomer?', () => { if (M.tip === D) return again('One tip a day. I have to keep some for tomorrow.'); M.tip = D; gainSkill('charm', 1.5); again(pick(['Shake hands, learn the names, and always walk in like you own the building. One day maybe you will.', 'Start at the front desk downstairs. Carry the bags. Then work your way up, floor by floor.', 'Think big. If you are going to order a burger, order the big one.'])); }, 'y'],
+      ['Take a photo together', () => { closeUI(); n.talking = 1; Player.cy = Math.atan2(Player.x - n.x, Player.z - n.z) + .9; setTimeout(() => { Player.pose('cheer', 1.4); Snd.clack(1400, .3); pow('CLICK!', (n.x + Player.x) / 2, 2.5, (n.z + Player.z) / 2, 'gold'); if (M.photo !== D) { M.photo = D; need('fun', 18); toast('📸 One for the wall. That was fun!', 'good'); } }, 350); setTimeout(() => { if (!UI.open) n.talking = 0; }, 1900); }, 'b'],
+      ['Putting contest', () => { if (M.putt === D) return again('You want a rematch already? Tomorrow. Let the grass rest.'); runGame('timing', { gameText: 'Stop in the green to sink the putt.' }, 3, 1, s => { M.putt = D; n.talking = 0; closeUI(); const win = s >= 2; if (win) { S_.cash += 400; Snd.coin(); } need('fun', 12); setTimeout(() => this.talk(win ? 'Right in the cup! I do not say this often, but that was better than mine. Here, $400. You earned it.' : 'Close. So close. The floor must be tilted. Try me again tomorrow.'), 250); }, 'Penthouse putting'); }, 'g'],
+      ['Goodbye', () => closeUI()]
+    ]); w.children[0].after(h('div', { class: 'muted' }, 'Owner of Trump Tower'));
+  }
+};
+ROOMACT.lift = () => Tower.ride();
